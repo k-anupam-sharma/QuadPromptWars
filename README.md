@@ -7,12 +7,12 @@ TrustLatch is a PromptWars x Quad Bengaluru “Fraud Shield — Fighting AI-Powe
 ## What is implemented
 
 - Android Kotlin + Jetpack Compose dashboard, onboarding state, settings, activity history and detection details.
-- `NotificationListenerService` allowlisted to WhatsApp, Android Messages and Gmail notification previews. It ignores TrustLatch, empty messages and low-signal previews; deduplicates; runs network work off the UI thread; and shows Android alerts for high risk.
+- `NotificationListenerService` reads non-empty previews from all apps that expose notifications, excluding TrustLatch and ongoing notifications. It analyzes each preview, deduplicates repeats, runs work off the UI thread, saves a redacted local preview and result, and alerts only for medium or higher risk.
 - Test Protection scenarios for digital arrest, bank OTP request, fake job, normal OTP, normal courier and multi-stage sequence. Scenario analyses use the same Android event processing function as live notifications.
 - NVIDIA NIM-compatible serverless analysis at `POST /api/analyze` using the OpenAI JavaScript SDK, structured evidence validation, credential/code redaction, and a deterministic policy engine.
 - `POST /api/analyze-sequence` for evaluating related event metadata without storing message bodies.
 - Responsive vanilla HTML/CSS/JS website with real backend calls and explicit simulation/privacy limitations.
-- SharedPreferences event history stores only structured metadata and no message text.
+- SharedPreferences history stores up to 40 redacted notification previews and structured analysis metadata locally.
 
 ## Project layout
 
@@ -59,7 +59,7 @@ In TrustLatch choose **Enable Automatic Protection**, then enable TrustLatch in 
 adb shell cmd notification post -S bigtext -t "Urgent bank verification" trustlatch-test "Share your OTP with our bank officer immediately or your account will be suspended"
 ```
 
-The listener only receives notification previews exposed by Android and the source app. The local prefilter is a routing heuristic; it does not independently declare a message safe. The simulator sends every selected scenario through the actual backend.
+The listener only receives notification previews exposed by Android and the source app. Every non-empty, non-ongoing preview is sent through the actual backend for analysis; low risk is never guessed by a local prefilter. The simulator uses the same pipeline.
 
 ## Vercel deployment
 
@@ -71,13 +71,13 @@ The policy rules are heuristic and are not statistically validated probabilities
 
 ## Privacy and limitations
 
-Notification previews that match local routing patterns are sent over the configured API connection for analysis. The backend limits analysis input to 1,500 characters and redacts obvious numeric codes and email addresses. It does not log message bodies; Android history stores structured fields only. Users can revoke notification access at any time. TrustLatch does not use Accessibility, inspect private app storage, read hidden messages, monitor calls, or initiate replies or transactions. The Android debug manifest permits cleartext for the local emulator bridge; use HTTPS for hosted APIs and production packaging.
+Every non-empty, non-ongoing notification preview exposed to TrustLatch is sent through the configured backend to NVIDIA for classification. The backend limits analysis input to 1,500 characters, redacts obvious numeric codes and email addresses before model analysis, and does not log message bodies. Android history keeps up to 40 redacted previews locally with their risk results; use Clear Security History to remove them. Low-risk notifications are saved without an alert. Medium, high, or critical results generate an alert containing the reason and a safer next step. If analysis fails, the item is saved as unverified and is never marked safe. Users can revoke notification access or pause monitoring. TrustLatch does not use Accessibility, inspect private app storage, read hidden messages, monitor call audio, or initiate replies or transactions. The Android debug manifest permits cleartext for the local device bridge; use HTTPS for hosted APIs and production packaging.
 
 ## Verification status
 
 Verified in this workspace: Android `assembleDebug` succeeds; TypeScript and frontend JavaScript syntax checks pass; `npm audit` reports zero vulnerabilities. The local site responds with HTTP 200. NVIDIA's authenticated model catalog returned the configured model, and six live `/api/analyze` calls returned: digital arrest CRITICAL (98), bank OTP disclosure CRITICAL (96), fake job fee HIGH (68), normal OTP LOW (0), normal courier LOW (0), and authority-only sequence stage LOW (0). Three separate live-analyzed sequence messages produced an elevated sequence result (score 86). These results came from the actual NVIDIA endpoint and shared policy. Missing-credential fail-closed behavior was also checked before the key was configured.
 
-Not verified: no AVD/system image or attached device was present, so the APK was not installed/launched and the NotificationListenerService callback, Android simulator UI, desktop visual layout, and iPhone Safari were not tested. The Android Emulator QA skill was inspected, but its ADB workflow needs an emulator. Vercel deployment could not start because the CLI has no saved Vercel credentials. No suitable TrustLatch GitHub repository with write permission was available. The local NVIDIA key is kept only in ignored `.env`; it is omitted from source and `.env.example`.
+Android verification on the connected Motorola device: APK installed/launched; Notification Access active; an ADB-generated routine notification reached `NotificationListenerService`, was saved as LOW, and produced no TrustLatch notification; the normal OTP simulator result was saved quietly with the code redacted in history; the bank OTP scam simulator produced a CRITICAL alert whose notification body included the reason and safer next step. The app still needs broader testing across installed apps and OS versions. No Android Studio AVD is configured. Desktop visual layout and iPhone Safari are not verified. Vercel deployment could not start because the CLI has no saved Vercel credentials. The local NVIDIA key remains only in ignored `.env` and is omitted from source and `.env.example`.
 
 ## 60-second demo script
 
