@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.tooling/
+.vercel/
+dist/
+build/
+android-app/.gradle/
+android-app/local.properties
+android-app/**/build/
+*.apk
+*.aab
+.idea/
+*.iml
+*.log

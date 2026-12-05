@@ -1,0 +1,19 @@
+{
+  "name": "trustlatch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node local-server.mjs",
+    "start": "node local-server.mjs",
+    "check": "tsc --noEmit",
+    "deploy": "npx vercel --prod"
+  },
+  "dependencies": {
+    "openai": "^5.12.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.2"
+  }
+}
